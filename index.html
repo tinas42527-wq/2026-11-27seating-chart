@@ -2,12 +2,12 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <title>201座位表 (支援圖片匯出)</title>
+  <title>201座位表 (支援自由移動桌子與圖片匯出)</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #f8fafc; text-align: center; padding: 20px; margin: 0; }
     h1 { font-size: 2.2rem; color: #38bdf8; margin-bottom: 5px; text-shadow: 0 0 10px rgba(56, 189, 248, 0.5); }
     
-    .panel { background: #1e293b; border: 2px solid #334155; max-width: 980px; margin: 0 auto 20px; padding: 15px; border-radius: 12px; display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .panel { background: #1e293b; border: 2px solid #334155; max-width: 1020px; margin: 0 auto 20px; padding: 15px; border-radius: 12px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; }
     
     .starter-picker { display: flex; align-items: center; gap: 6px; background: #0f172a; padding: 6px 12px; border-radius: 8px; border: 1px solid #475569; }
     select, input, textarea { font-size: 15px; padding: 6px 10px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: white; }
@@ -20,41 +20,49 @@
     button.draw-btn:hover { transform: scale(1.05); }
     button.draw-btn:disabled { background: #475569; box-shadow: none; cursor: not-allowed; }
     button.edit-btn { background: #eab308; color: #0f172a; }
+    button.layout-btn { background: #f97316; color: white; }
+    button.layout-btn.active { background: #ea580c; box-shadow: 0 0 14px rgba(249, 115, 22, 0.7); outline: 2px solid #fdba74; }
     button.export-btn { background: #06b6d4; color: #0f172a; }
     button.image-btn { background: #ec4899; color: white; }
     button.name-btn { background: #a855f7; color: white; }
     button.reset-btn { background: #ef4444; color: white; }
     button.swap-btn { background: #f472b6; color: #0f172a; }
+
+    .layout-hint { display: none; background: #431407; border: 1px solid #f97316; color: #fed7aa; max-width: 1020px; margin: 0 auto 12px; padding: 8px 16px; border-radius: 8px; font-size: 14px; }
+    .layout-hint.show { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+
     .seat.dragging { opacity: 0.35; }
-    .seat-role { font-size: 12px; font-weight: normal; margin-top: 4px; padding: 1px 8px; border-radius: 10px; background: rgba(0,0,0,0.28); color: #fde68a; }
+    .seat-role { font-size: 11px; font-weight: normal; margin-top: 3px; padding: 1px 7px; border-radius: 10px; background: rgba(0,0,0,0.28); color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92%; }
     .seat.active .seat-role { color: #0f172a; background: rgba(255,255,255,0.45); }
     .role-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 14px; }
     .role-row span { width: 110px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .role-row input { flex: 1; min-width: 0; }
+    
+    #exportArea { background: #0f172a; padding: 15px; border-radius: 12px; max-width: 1020px; margin: 0 auto; }
     #exportArea.teacher-view { display: flex; flex-direction: column-reverse; }
     #exportArea.teacher-view .classroom-front { flex-direction: column-reverse; margin: 15px auto 0; width: 100%; }
-    #exportArea.teacher-view .grid { width: 100%; }
-    .seat.drop-target { outline: 3px dashed #f9a8d4; outline-offset: 2px; transform: scale(1.06); }
-    .drag-ghost { position: fixed; pointer-events: none; z-index: 300; transform: translate(-50%, -50%) scale(1.05); background: #be185d; color: #fff; border: 2px solid #f9a8d4; border-radius: 10px; padding: 10px 16px; font-weight: bold; font-size: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); white-space: nowrap; }
-    .seat { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .seat.selected { background: #be185d; border-color: #f9a8d4; color: #fff; transform: scale(1.06); box-shadow: 0 0 16px #f472b6; }
-
-    /* 需被截圖轉換的班級座位區域 */
-    #exportArea { background: #0f172a; padding: 15px; border-radius: 12px; max-width: 980px; margin: 0 auto; }
 
     .classroom-front { max-width: 980px; margin: 0 auto 15px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .blackboard { background: #14532d; border: 4px solid #166534; color: #f0fdf4; width: 70%; padding: 10px; border-radius: 8px; font-size: 20px; font-weight: bold; letter-spacing: 6px; box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
     .podium { background: #78350f; border: 3px solid #b45309; color: #fef3c7; width: 28%; padding: 8px; border-radius: 6px; font-size: 16px; font-weight: bold; letter-spacing: 2px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5); }
 
-    .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; max-width: 980px; margin: 0 auto; }
-    .seat { background: #1e293b; border: 2px solid #334155; border-radius: 10px; padding: 14px 5px; font-size: 15px; font-weight: bold; transition: all 0.15s ease; }
+    /* 自由定位畫布 */
+    .stage { position: relative; width: 100%; height: 600px; max-width: 980px; margin: 0 auto; background: #0b1120; border: 2px dashed #334155; border-radius: 10px; overflow: hidden; }
+    .stage.layout-mode { background-image: linear-gradient(to right, rgba(249,115,22,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(249,115,22,0.12) 1px, transparent 1px); background-size: 2.5% 3.33%; border-color: #f97316; }
+
+    .seat { position: absolute; box-sizing: border-box; background: #1e293b; border: 2px solid #334155; border-radius: 10px; padding: 6px 4px; font-size: 14px; font-weight: bold; transition: background 0.15s, border-color 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; user-select: none; }
     .seat.empty { border-color: #475569; color: #94a3b8; }
-    .seat.active { background: #38bdf8; border-color: #7dd3fc; color: #0f172a; transform: scale(1.08); box-shadow: 0 0 20px #38bdf8; z-index: 10; }
+    .seat.active { background: #38bdf8; border-color: #7dd3fc; color: #0f172a; transform: scale(1.06); box-shadow: 0 0 20px #38bdf8; z-index: 20; }
     .seat.taken { background: #15803d; border-color: #4ade80; color: #f0fdf4; }
     .seat.editing { border-color: #eab308; background: #292524; }
-    .seat input.seat-num-input { width: 70%; text-align: center; font-size: 15px; font-weight: bold; background: #0f172a; color: #38bdf8; border: 1px solid #eab308; border-radius: 4px; }
+    .seat.selected { background: #be185d; border-color: #f9a8d4; color: #fff; box-shadow: 0 0 16px #f472b6; z-index: 15; }
+    .seat.drop-target { outline: 3px dashed #f9a8d4; outline-offset: 2px; z-index: 15; }
+    .seat.moving-desk { border-color: #f97316; box-shadow: 0 10px 24px rgba(0,0,0,0.6); z-index: 50; cursor: grabbing !important; opacity: 0.92; }
+    .seat input.seat-num-input { width: 70%; text-align: center; font-size: 14px; font-weight: bold; background: #0f172a; color: #38bdf8; border: 1px solid #eab308; border-radius: 4px; }
 
-    .history-section { background: #1e293b; border: 2px solid #334155; max-width: 980px; margin: 20px auto 0; padding: 15px; border-radius: 12px; text-align: left; }
+    .drag-ghost { position: fixed; pointer-events: none; z-index: 300; transform: translate(-50%, -50%) scale(1.05); background: #be185d; color: #fff; border: 2px solid #f9a8d4; border-radius: 10px; padding: 10px 16px; font-weight: bold; font-size: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); white-space: nowrap; }
+
+    .history-section { background: #1e293b; border: 2px solid #334155; max-width: 1020px; margin: 20px auto 0; padding: 15px; border-radius: 12px; text-align: left; }
     .history-list { max-height: 180px; overflow-y: auto; background: #0f172a; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 14px; }
     .history-item { padding: 4px 0; border-bottom: 1px dashed #334155; color: #38bdf8; }
 
@@ -65,12 +73,10 @@
     @media print {
       html, body { width: 281mm; height: 194mm; margin: 0 !important; padding: 0 !important; background: white !important; color: black !important; overflow: hidden; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .panel, button, .history-section, .modal, .drag-ghost, #syncStatus { display: none !important; }
+      .panel, button, .history-section, .modal, .drag-ghost, #syncStatus, .layout-hint { display: none !important; }
 
-      /* 標題 */
       h1 { font-size: 20px; margin: 0 0 3mm; height: 8mm; line-height: 8mm; color: black !important; text-shadow: none !important; }
 
-      /* 整張座位表固定縮放在一張 A4 橫式內 */
       #exportArea { width: 281mm; height: 182mm; max-width: none !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; background: white !important; display: flex; flex-direction: column; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
       #exportArea.teacher-view { flex-direction: column-reverse; }
 
@@ -79,16 +85,16 @@
       .blackboard { background: white !important; color: black !important; border: 2px solid black; width: 70%; padding: 1.5mm; font-size: 15px; letter-spacing: 6px; box-shadow: none; }
       .podium { background: #eee !important; color: black !important; border: 2px solid black; width: 28%; padding: 1mm; font-size: 12px; box-shadow: none; }
 
-      .grid { flex: 1 1 auto; min-height: 0; max-width: none !important; width: 100% !important; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); gap: 2.5mm; }
-      .seat { min-height: 0 !important; padding: 1mm 2px !important; border: 1px solid black !important; border-radius: 6px; color: black !important; background: white !important; font-size: 17px; transform: none !important; box-shadow: none !important; overflow: hidden; }
-      .seat span { font-size: 12px !important; }
-      .seat-role { font-size: 11px; margin-top: 1mm; padding: 0 6px; background: #eee !important; color: black !important; }
+      .stage { flex: 1 1 auto; height: auto !important; max-width: none !important; width: 100% !important; background: white !important; border: none !important; border-radius: 0; }
+      .seat { padding: 1mm 2px !important; border: 1px solid black !important; border-radius: 6px; color: black !important; background: white !important; font-size: 15px; transform: none !important; box-shadow: none !important; }
+      .seat span { font-size: 11px !important; }
+      .seat-role { font-size: 10px; margin-top: 1mm; padding: 0 5px; background: #eee !important; color: black !important; }
     }
   </style>
 </head>
 <body>
 
-  <h1>🔗 <span id="classTitle">201</span>座位表 <span id="syncStatus" style="font-size:14px; color:#94a3b8;">(載入中…)</span></h1>
+  <h1>🔗 <span id="classTitle">201</span>座位表 <span id="seatCountBadge" style="font-size:16px; color:#94a3b8;">(共 36 人)</span> <span id="syncStatus" style="font-size:14px; color:#94a3b8;">(載入中…)</span></h1>
   
   <div class="panel">
     <button class="name-btn" onclick="openNameModal()">📋 學生名單</button>
@@ -96,11 +102,21 @@
     <button class="name-btn" onclick="editClassName()">🏫 修改班級</button>
 
     <div class="starter-picker">
+      <label>📐 陣列：</label>
+      <select id="gridPresetSelect" onchange="changeGridPreset(this.value)">
+        <option value="auto">自動</option>
+        <option value="6x7">6×7 (6欄×7列)</option>
+        <option value="7x6">7×6 (7欄×6列)</option>
+      </select>
+    </div>
+
+    <div class="starter-picker">
       <label>🎯 首位：</label>
       <select id="starterSelect" onchange="setStarter(this.value)"></select>
     </div>
 
     <button class="edit-btn" id="editToggleBtn" onclick="toggleEditMode()">✏️ 編輯號碼</button>
+    <button class="layout-btn" id="layoutToggleBtn" onclick="toggleLayoutMode()">🪑 移動桌子位子</button>
     <button class="swap-btn" id="swapToggleBtn" onclick="toggleSwapMode()">🔀 手動換座位</button>
     <button class="name-btn" id="assignToggleBtn" onclick="toggleAssignMode()">✍️ 手動指定座位</button>
     <button class="draw-btn" id="drawBtn" onclick="startChainDraw()">🎲 抽座位</button>
@@ -115,13 +131,18 @@
     <button class="reset-btn" onclick="resetAllData()">🔄 清空重抽</button>
   </div>
 
+  <div class="layout-hint" id="layoutHint">
+    <span>🖐️ <b>自由移動桌子模式：</b>直接拖曳任何一張桌子到想要的位置（自動對齊格線，放開即儲存）。</span>
+    <button onclick="resetDeskLayout()" style="background:#38bdf8; color:#0f172a;">📐 恢復整齊排列</button>
+  </div>
+
   <!-- 圖像導出抓取區域 -->
   <div id="exportArea">
     <div class="classroom-front">
       <div class="blackboard">【 黑 板 / 螢 幕區 】</div>
       <div class="podium">🏫 講 桌（教師位）</div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="stage" id="grid"></div>
   </div>
 
   <div class="history-section">
@@ -134,11 +155,11 @@
   <div class="modal" id="nameModal">
     <div class="modal-content">
       <h3 style="margin-top:0; color:#38bdf8;">📋 貼上 <span id="classTitleModal">201</span> 學生名單</h3>
-      <p style="font-size:13px; color:#94a3b8;">一行一個名字，自動依序對應 1 ~ 36 號：</p>
-      <textarea id="nameInputText" rows="10" style="width:95%; font-size:14px; margin-bottom:10px;"></textarea>
+      <p style="font-size:13px; color:#94a3b8;">一行一個名字，會自動依人數產生對應座位數與排版（目前：<span id="modalCount">36</span> 人）：</p>
+      <textarea id="nameInputText" rows="12" style="width:95%; font-size:14px; margin-bottom:10px;" oninput="updateModalCount()"></textarea>
       <div style="text-align:right;">
         <button onclick="closeNameModal()" style="background:#64748b; color:white; margin-right:5px;">取消</button>
-        <button onclick="saveStudentNames()" style="background:#22c55e; color:white;">💾 儲存名單</button>
+        <button onclick="saveStudentNames()" style="background:#22c55e; color:white;">💾 儲存名單並自動調整座位</button>
       </div>
     </div>
   </div>
@@ -156,16 +177,19 @@
   </div>
 
   <script>
-    const TOTAL_SEATS = 36;
+    const DEFAULT_SEATS = 36;
     const STORAGE_KEY = '201_SEAT_PICKER_WITH_IMAGE_DATA';
 
-    let studentNames = Array.from({length: TOTAL_SEATS}, (_, i) => `學生${i + 1}`);
-    let seats = Array.from({length: TOTAL_SEATS}, (_, i) => ({ label: `${i + 1}`, assignedStudentId: null }));
-    let studentRoles = Array.from({length: TOTAL_SEATS}, () => '');
+    let totalSeats = DEFAULT_SEATS;
+    let gridPreset = 'auto'; // 'auto' | '6x7' | '7x6'
+    let studentNames = Array.from({length: totalSeats}, (_, i) => `學生${i + 1}`);
+    let seats = Array.from({length: totalSeats}, (_, i) => ({ label: `${i + 1}`, assignedStudentId: null, x: null, y: null }));
+    let studentRoles = Array.from({length: totalSeats}, () => '');
     let drawnStudents = [];
     let historyLog = [];
     let currentStudentId = 1;
     let isEditingMode = false;
+    let isLayoutMode = false;
     let isGameStarted = false;
     let audioCtx = null;
 
@@ -180,8 +204,74 @@
     const CLOUD_PATH = 'seating/state';
     let cloudDoc = null, cloudWriting = false, cloudDirty = false;
 
+    // 依據選擇的陣列預設或總人數，計算欄數與列數
+    function getGridDims(n) {
+      if (gridPreset === '6x7') return { cols: 6, rows: 7 };
+      if (gridPreset === '7x6') return { cols: 7, rows: 6 };
+      if (n <= 0) return { cols: 1, rows: 1 };
+      if (n <= 12) return { cols: Math.min(n, 4), rows: Math.ceil(n / Math.min(n, 4)) };
+      const cols = Math.ceil(Math.sqrt(n));
+      const rows = Math.ceil(n / cols);
+      return { cols, rows };
+    }
+
+    function changeGridPreset(val) {
+      gridPreset = val;
+      resetDeskLayout();
+      applyGridLayout();
+    }
+
+    function getDeskSizePct(n) {
+      const { cols, rows } = getGridDims(n);
+      const padX = 2, padY = 2;
+      const gapX = Math.max(0.8, 7 / cols);
+      const gapY = Math.max(1.0, 9 / rows);
+      const w = (100 - padX * 2 - gapX * (cols - 1)) / cols;
+      const h = (100 - padY * 2 - gapY * (rows - 1)) / rows;
+      return { cols, rows, padX, padY, gapX, gapY, w, h };
+    }
+
+    // 取得第 idx 張桌子的預設整齊座標（學生視角基準：0~100%）
+    function defaultPosFor(idx, n = totalSeats) {
+      const { cols, padX, padY, gapX, gapY, w, h } = getDeskSizePct(n);
+      const c = idx % cols;
+      const r = Math.floor(idx / cols);
+      return {
+        x: Number((padX + c * (w + gapX)).toFixed(2)),
+        y: Number((padY + r * (h + gapY)).toFixed(2))
+      };
+    }
+
+    function ensureSeatPositions() {
+      seats.forEach((s, i) => {
+        if (typeof s.x !== 'number' || typeof s.y !== 'number' || isNaN(s.x) || isNaN(s.y)) {
+          const p = defaultPosFor(i);
+          s.x = p.x;
+          s.y = p.y;
+        }
+      });
+    }
+
+    function resetDeskLayout() {
+      seats.forEach((s, i) => {
+        const p = defaultPosFor(i);
+        s.x = p.x;
+        s.y = p.y;
+      });
+      saveData();
+      render();
+    }
+
+    function applyGridLayout() {
+      const { cols, rows } = getGridDims(totalSeats);
+      const badge = document.getElementById('seatCountBadge');
+      if (badge) badge.textContent = `(共 ${totalSeats} 人 / ${cols}×${rows})`;
+      const sel = document.getElementById('gridPresetSelect');
+      if (sel) sel.value = gridPreset;
+    }
+
     function stateObject() {
-      return { className, studentNames, studentRoles, seats, drawnStudents, historyLog, currentStudentId, isGameStarted };
+      return { className, totalSeats, gridPreset, studentNames, studentRoles, seats, drawnStudents, historyLog, currentStudentId, isGameStarted };
     }
 
     function canon(o) {
@@ -190,20 +280,35 @@
     }
 
     function applyState(p) {
-      // 深拷貝：雲端回傳的資料是唯讀的，直接使用會導致之後無法修改
       const c = JSON.parse(JSON.stringify(p));
-      if (Array.isArray(c.studentNames)) studentNames = c.studentNames;
-      studentRoles = Array.from({ length: TOTAL_SEATS }, (_, i) => (c.studentRoles && c.studentRoles[i]) ? String(c.studentRoles[i]) : '');
+      if (c.gridPreset === '6x7' || c.gridPreset === '7x6' || c.gridPreset === 'auto') {
+        gridPreset = c.gridPreset;
+      }
+      if (Array.isArray(c.studentNames) && c.studentNames.length > 0) {
+        totalSeats = c.totalSeats && c.totalSeats > 0 ? c.totalSeats : c.studentNames.length;
+        studentNames = Array.from({ length: totalSeats }, (_, i) => c.studentNames[i] ? String(c.studentNames[i]) : `學生${i + 1}`);
+      } else if (Array.isArray(c.seats) && c.seats.length > 0) {
+        totalSeats = c.seats.length;
+        studentNames = Array.from({ length: totalSeats }, (_, i) => `學生${i + 1}`);
+      }
+      studentRoles = Array.from({ length: totalSeats }, (_, i) => (c.studentRoles && c.studentRoles[i]) ? String(c.studentRoles[i]) : '');
       if (Array.isArray(c.seats)) {
-        seats = Array.from({ length: TOTAL_SEATS }, (_, i) => {
+        seats = Array.from({ length: totalSeats }, (_, i) => {
           const s = c.seats[i] || {};
           const hasLabel = s.label !== undefined && s.label !== null && String(s.label).trim() !== '';
-          return { label: hasLabel ? String(s.label) : `${i + 1}`, assignedStudentId: s.assignedStudentId ?? null };
+          const sid = s.assignedStudentId ?? null;
+          return {
+            label: hasLabel ? String(s.label) : `${i + 1}`,
+            assignedStudentId: (sid !== null && sid >= 1 && sid <= totalSeats) ? sid : null,
+            x: typeof s.x === 'number' ? s.x : null,
+            y: typeof s.y === 'number' ? s.y : null
+          };
         });
       }
-      drawnStudents = c.drawnStudents || [];
+      ensureSeatPositions();
+      drawnStudents = (c.drawnStudents || []).filter(id => id >= 1 && id <= totalSeats);
       historyLog = c.historyLog || [];
-      currentStudentId = c.currentStudentId || 1;
+      currentStudentId = (c.currentStudentId >= 1 && c.currentStudentId <= totalSeats) ? c.currentStudentId : 1;
       isGameStarted = !!c.isGameStarted;
       if (typeof c.className === 'string' && c.className.trim()) className = c.className.trim();
     }
@@ -225,6 +330,7 @@
         try { applyState(JSON.parse(saved)); }
         catch (e) { console.error("載入舊資料失敗", e); }
       }
+      ensureSeatPositions();
     }
 
     async function pushCloud() {
@@ -247,10 +353,11 @@
 
     function refreshUI() {
       applyClassName();
+      applyGridLayout();
       initStarterSelect();
       render();
       renderHistory();
-      const done = drawnStudents.length >= TOTAL_SEATS || !seats.some(s => s.assignedStudentId === null);
+      const done = drawnStudents.length >= totalSeats || !seats.some(s => s.assignedStudentId === null);
       document.getElementById('nextBox').innerText = done ? '🎉 全班完成！'
         : (drawnStudents.length === 0 ? '下一位：? 號' : `👉 下一位接棒：${getStudentDisplayName(currentStudentId)}`);
       document.getElementById('drawBtn').disabled = done;
@@ -265,12 +372,11 @@
       cloudDoc.onSnapshot(snap => {
         if (snap.metadata.fromCache && !snap.exists) return;
         if (!snap.exists) {
-          // 雲端還沒資料：把本機目前的資料上傳
           saveData();
           return;
         }
         setSync('☁️ 已同步到雲端（換電腦也能用）', '#22c55e');
-        if (isSpinning || cloudWriting || cloudDirty || isEditingMode || isSwapMode || isAssignMode) return;
+        if (isSpinning || cloudWriting || cloudDirty || isEditingMode || isLayoutMode || isSwapMode || isAssignMode) return;
         const remote = snap.data();
         const before = canon(stateObject());
         applyState(remote);
@@ -309,7 +415,7 @@
     function initStarterSelect() {
       const select = document.getElementById('starterSelect');
       select.innerHTML = '';
-      for (let i = 1; i <= TOTAL_SEATS; i++) {
+      for (let i = 1; i <= totalSeats; i++) {
         const opt = document.createElement('option');
         opt.value = i;
         opt.innerText = getStudentDisplayName(i);
@@ -319,8 +425,14 @@
       select.disabled = !!isGameStarted;
     }
 
+    function updateModalCount() {
+      const lines = document.getElementById('nameInputText').value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      document.getElementById('modalCount').textContent = lines.length;
+    }
+
     function openNameModal() {
       document.getElementById('nameInputText').value = studentNames.join('\n');
+      updateModalCount();
       document.getElementById('nameModal').style.display = 'flex';
     }
 
@@ -331,15 +443,42 @@
     function saveStudentNames() {
       const text = document.getElementById('nameInputText').value;
       const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-      lines.forEach((name, idx) => {
-        if (idx < TOTAL_SEATS) {
-          studentNames[idx] = name;
+      if (lines.length === 0) {
+        alert('請至少輸入一位學生姓名！');
+        return;
+      }
+
+      const oldCount = totalSeats;
+      const newCount = lines.length;
+
+      if (newCount < oldCount && drawnStudents.some(id => id > newCount)) {
+        if (!confirm(`人數從 ${oldCount} 人減少為 ${newCount} 人，超過 ${newCount} 號的已排座位將會被清除，確定嗎？`)) {
+          return;
         }
+      }
+
+      totalSeats = newCount;
+      studentNames = lines;
+      studentRoles = Array.from({ length: totalSeats }, (_, i) => studentRoles[i] || '');
+      seats = Array.from({ length: totalSeats }, (_, i) => {
+        const oldSeat = seats[i];
+        const def = defaultPosFor(i, totalSeats);
+        if (oldSeat && oldCount === newCount) {
+          const validSid = (oldSeat.assignedStudentId !== null && oldSeat.assignedStudentId <= totalSeats) ? oldSeat.assignedStudentId : null;
+          return { label: oldSeat.label || `${i + 1}`, assignedStudentId: validSid, x: oldSeat.x ?? def.x, y: oldSeat.y ?? def.y };
+        }
+        const validSid = (oldSeat && oldSeat.assignedStudentId !== null && oldSeat.assignedStudentId <= totalSeats) ? oldSeat.assignedStudentId : null;
+        return { label: (oldSeat && oldSeat.label) || `${i + 1}`, assignedStudentId: validSid, x: def.x, y: def.y };
       });
+      drawnStudents = drawnStudents.filter(id => id <= totalSeats);
+      if (currentStudentId > totalSeats || drawnStudents.includes(currentStudentId)) {
+        const nx = getNextStudentId(null);
+        currentStudentId = nx || 1;
+      }
+
       closeNameModal();
       saveData();
-      initStarterSelect();
-      render();
+      refreshUI();
     }
 
     function esc(t) {
@@ -349,7 +488,7 @@
     function openRoleModal() {
       const list = document.getElementById('roleList');
       list.innerHTML = '';
-      for (let i = 0; i < TOTAL_SEATS; i++) {
+      for (let i = 0; i < totalSeats; i++) {
         const row = document.createElement('div');
         row.className = 'role-row';
         row.innerHTML = `<span>${i + 1}號 ${esc(studentNames[i] || '')}</span><input type="text" data-i="${i}" placeholder="（無職務）" value="${esc(studentRoles[i] || '')}">`;
@@ -385,11 +524,25 @@
 
     function toggleEditMode() {
       if (isGameStarted) return;
+      if (isLayoutMode) toggleLayoutMode();
       if (isSwapMode) toggleSwapMode();
       if (isAssignMode) toggleAssignMode();
       isEditingMode = !isEditingMode;
-      const btn = document.getElementById('editToggleBtn');
-      btn.innerText = isEditingMode ? '💾 完成修改' : '✏️ 編輯號碼';
+      document.getElementById('editToggleBtn').innerText = isEditingMode ? '💾 完成修改' : '✏️ 編輯號碼';
+      render();
+    }
+
+    function toggleLayoutMode() {
+      if (isSpinning) return;
+      if (isEditingMode) toggleEditMode();
+      if (isSwapMode) toggleSwapMode();
+      if (isAssignMode) toggleAssignMode();
+      isLayoutMode = !isLayoutMode;
+      const btn = document.getElementById('layoutToggleBtn');
+      btn.innerText = isLayoutMode ? '✅ 完成移動桌子' : '🪑 移動桌子位子';
+      btn.classList.toggle('active', isLayoutMode);
+      document.getElementById('layoutHint').classList.toggle('show', isLayoutMode);
+      document.getElementById('grid').classList.toggle('layout-mode', isLayoutMode);
       render();
     }
 
@@ -405,7 +558,7 @@
     function applyClassName() {
       document.getElementById('classTitle').textContent = className;
       document.getElementById('classTitleModal').textContent = className;
-      document.title = `${className}座位表 (支援圖片匯出)`;
+      document.title = `${className}座位表 (支援自由移動桌子與圖片匯出)`;
     }
 
     function editClassName() {
@@ -433,6 +586,7 @@
     function toggleAssignMode() {
       if (isSpinning) return;
       if (isEditingMode) toggleEditMode();
+      if (isLayoutMode) toggleLayoutMode();
       if (isSwapMode) toggleSwapMode();
       isAssignMode = !isAssignMode;
       assignSeatIdx = -1;
@@ -460,7 +614,7 @@
       const occ = seats[idx].assignedStudentId;
       if (raw === '') return occ !== null ? `目前：${getStudentDisplayName(occ)}\n（輸入 0 可清空）` : '輸入座號後按 Enter';
       const n = parseInt(raw);
-      if (isNaN(n) || n < 0 || n > TOTAL_SEATS) return `⚠️ 沒有這個座號（1~${TOTAL_SEATS}）`;
+      if (isNaN(n) || n < 0 || n > totalSeats) return `⚠️ 沒有這個座號（1~${totalSeats}）`;
       if (n === 0) return occ !== null ? `將清空此座位（${getStudentDisplayName(occ)}）` : '此座位已是空位';
       const cur = seatOf(n);
       let extra = '';
@@ -481,7 +635,7 @@
       const raw = document.getElementById('seatStudentInput').value.trim();
       if (raw === '') { cancelSeatInput(); return; }
       const n = parseInt(raw);
-      if (isNaN(n) || n < 0 || n > TOTAL_SEATS) { previewSeatStudent(idx); return; }
+      if (isNaN(n) || n < 0 || n > totalSeats) { previewSeatStudent(idx); return; }
       const occ = seats[idx].assignedStudentId;
 
       if (n === 0) {
@@ -531,6 +685,7 @@
     function toggleSwapMode() {
       if (isSpinning) return;
       if (isEditingMode) toggleEditMode();
+      if (isLayoutMode) toggleLayoutMode();
       if (isAssignMode) toggleAssignMode();
       isSwapMode = !isSwapMode;
       swapSelected = -1;
@@ -567,6 +722,63 @@
       renderHistory();
     }
 
+    /* ======= 自由移動桌子拖曳邏輯 ======= */
+    let deskDrag = null;
+
+    function startDeskMove(e, idx) {
+      if (!isLayoutMode || isSpinning || e.button > 0) return;
+      e.preventDefault();
+      const stage = document.getElementById('grid');
+      const rect = stage.getBoundingClientRect();
+      const el = gridSeat(idx);
+      const { w, h } = getDeskSizePct(totalSeats);
+      const dispX = isTeacherView ? (100 - seats[idx].x - w) : seats[idx].x;
+      const dispY = isTeacherView ? (100 - seats[idx].y - h) : seats[idx].y;
+
+      deskDrag = {
+        idx, el, rect, w, h,
+        startX: e.clientX, startY: e.clientY,
+        origDispX: dispX, origDispY: dispY
+      };
+      el.classList.add('moving-desk');
+      window.addEventListener('pointermove', onDeskMove);
+      window.addEventListener('pointerup', onDeskMoveEnd);
+      window.addEventListener('pointercancel', onDeskMoveEnd);
+    }
+
+    function onDeskMove(e) {
+      const d = deskDrag;
+      if (!d) return;
+      const dxPct = ((e.clientX - d.startX) / d.rect.width) * 100;
+      const dyPct = ((e.clientY - d.startY) / d.rect.height) * 100;
+      let newDispX = d.origDispX + dxPct;
+      let newDispY = d.origDispY + dyPct;
+
+      newDispX = Math.max(0, Math.min(100 - d.w, newDispX));
+      newDispY = Math.max(0, Math.min(100 - d.h, newDispY));
+
+      newDispX = Math.round(newDispX * 2) / 2;
+      newDispY = Math.round(newDispY * 2) / 2;
+
+      d.el.style.left = newDispX + '%';
+      d.el.style.top = newDispY + '%';
+
+      seats[d.idx].x = isTeacherView ? Number((100 - newDispX - d.w).toFixed(2)) : newDispX;
+      seats[d.idx].y = isTeacherView ? Number((100 - newDispY - d.h).toFixed(2)) : newDispY;
+    }
+
+    function onDeskMoveEnd() {
+      const d = deskDrag;
+      if (!d) return;
+      deskDrag = null;
+      d.el.classList.remove('moving-desk');
+      window.removeEventListener('pointermove', onDeskMove);
+      window.removeEventListener('pointerup', onDeskMoveEnd);
+      window.removeEventListener('pointercancel', onDeskMoveEnd);
+      saveData();
+    }
+
+    /* ======= 手動換學生座位拖曳邏輯 ======= */
     let dragState = null, suppressClick = false;
 
     function gridSeat(i) { return document.getElementById('grid').children[i]; }
@@ -640,6 +852,8 @@
     function render(highlightIdx = -1) {
       const container = document.getElementById('grid');
       container.innerHTML = '';
+      ensureSeatPositions();
+      const { w, h } = getDeskSizePct(totalSeats);
       
       seats.forEach((seat, idx) => {
         const div = document.createElement('div');
@@ -650,40 +864,49 @@
         else if (isEditingMode) stateClass = 'editing';
 
         div.className = `seat ${stateClass}` + ((isSwapMode && idx === swapSelected) || (isAssignMode && idx === assignSeatIdx) ? ' selected' : '');
-        if (isAssignMode) {
+        div.dataset.idx = idx;
+
+        const dispX = isTeacherView ? (100 - seat.x - w) : seat.x;
+        const dispY = isTeacherView ? (100 - seat.y - h) : seat.y;
+        div.style.left = dispX + '%';
+        div.style.top = dispY + '%';
+        div.style.width = w + '%';
+        div.style.height = h + '%';
+
+        if (isLayoutMode) {
+          div.style.cursor = 'grab';
+          div.style.touchAction = 'none';
+          div.onpointerdown = e => startDeskMove(e, idx);
+        } else if (isAssignMode) {
           div.style.cursor = 'pointer';
           div.onclick = () => startSeatInput(idx);
-        }
-        div.dataset.idx = idx;
-        div.style.order = isTeacherView ? (seats.length - 1 - idx) : idx;
-        if (isSwapMode) {
+        } else if (isSwapMode) {
           div.style.cursor = seat.assignedStudentId !== null ? 'grab' : 'pointer';
           div.style.touchAction = 'none';
-          div.style.userSelect = 'none';
           div.onpointerdown = e => startDrag(e, idx);
           div.onclick = () => onSeatClick(idx);
         }
 
         if (isAssignMode && idx === assignSeatIdx) {
           div.innerHTML = `
-            <span style="font-size:12px; opacity:0.85;">【座位 ${seat.label}】輸入座號：</span>
-            <input type="number" id="seatStudentInput" min="0" max="${TOTAL_SEATS}" style="width:64px; text-align:center; font-size:15px; font-weight:bold; margin-top:4px;" oninput="previewSeatStudent(${idx})" onkeydown="seatInputKey(event, ${idx})" onclick="event.stopPropagation()">
-            <div id="seatNamePreview" style="font-size:12px; margin-top:4px; min-height:16px; white-space:pre-line;"></div>
+            <span style="font-size:11px; opacity:0.85;">【座位 ${seat.label}】輸入座號：</span>
+            <input type="number" id="seatStudentInput" min="0" max="${totalSeats}" style="width:56px; text-align:center; font-size:14px; font-weight:bold; margin-top:2px; padding:2px;" oninput="previewSeatStudent(${idx})" onkeydown="seatInputKey(event, ${idx})" onclick="event.stopPropagation()">
+            <div id="seatNamePreview" style="font-size:11px; margin-top:2px; white-space:pre-line; line-height:1.15;"></div>
           `;
           div.querySelector('#seatNamePreview').innerText = seatInputHint(idx, '');
         } else if (isEditingMode && seat.assignedStudentId === null) {
           div.innerHTML = `
-            <span style="font-size:12px; opacity:0.7;">位置 ${idx + 1}：</span><br>
+            <span style="font-size:11px; opacity:0.7;">位置 ${idx + 1}：</span>
             <input type="text" class="seat-num-input" value="${seat.label}" onchange="updateSeatLabel(${idx}, this.value)" onclick="event.stopPropagation()">
           `;
         } else {
-          let text = seat.assignedStudentId !== null ? '' : `<span style="font-size:13px; opacity:0.8;">【座位 ${seat.label}】</span><br>`;
+          let text = seat.assignedStudentId !== null ? '' : `<span style="font-size:12px; opacity:0.8;">【座位 ${seat.label}】</span>`;
           if (seat.assignedStudentId !== null) {
-            text += `👤 ${getStudentDisplayName(seat.assignedStudentId)}`;
+            text += `<div style="line-height:1.2;">👤 ${getStudentDisplayName(seat.assignedStudentId)}</div>`;
             const role = studentRoles[seat.assignedStudentId - 1];
             if (role) text += `<div class="seat-role">${esc(role)}</div>`;
           } else {
-            text += `<span style="font-size:13px; opacity:0.5;">(空位)</span>`;
+            text += `<span style="font-size:12px; opacity:0.5;">(空位)</span>`;
           }
           div.innerHTML = text;
         }
@@ -713,10 +936,10 @@
     function getNextStudentId(targetSeatLabel) {
       const drawnSet = new Set(drawnStudents);
       const parsedNum = parseInt(targetSeatLabel);
-      if (!isNaN(parsedNum) && parsedNum >= 1 && parsedNum <= TOTAL_SEATS && !drawnSet.has(parsedNum)) {
+      if (!isNaN(parsedNum) && parsedNum >= 1 && parsedNum <= totalSeats && !drawnSet.has(parsedNum)) {
         return parsedNum;
       }
-      for (let cand = 1; cand <= TOTAL_SEATS; cand++) {
+      for (let cand = 1; cand <= totalSeats; cand++) {
         if (!drawnSet.has(cand)) return cand;
       }
       return null;
@@ -724,6 +947,7 @@
 
     function startChainDraw() {
       if (isEditingMode) toggleEditMode();
+      if (isLayoutMode) toggleLayoutMode();
       if (isSwapMode) toggleSwapMode();
       if (isAssignMode) toggleAssignMode();
       initAudio();
@@ -740,10 +964,8 @@
 
       if (freeIndices.length === 0) return;
 
-      // 學生不抽到「座位號」或「座號」與自己相同的座位（座位號＝格子上顯示的號碼；座號＝格子的位置序號）
       const sameNo = (i, sid) => String(seats[i].label).trim() === String(sid) || i + 1 === sid;
 
-      // 檢查剩下的學生是否都還排得到不衝突的座位（避免抽到最後卡死）
       const canMatch = (students, seatIdxs) => {
         const owner = new Map();
         const tryAssign = (st, seen) => {
@@ -758,7 +980,7 @@
       };
 
       const undrawnAll = [];
-      for (let n = 1; n <= TOTAL_SEATS; n++) if (!drawnStudents.includes(n)) undrawnAll.push(n);
+      for (let n = 1; n <= totalSeats; n++) if (!drawnStudents.includes(n)) undrawnAll.push(n);
       const others = undrawnAll.filter(n => n !== currentStudentId);
 
       let availableIndices = freeIndices.filter(i => !sameNo(i, currentStudentId));
@@ -826,8 +1048,9 @@
       spin();
     }
 
-    // 將 HTML Canvas 繪製並下載為高畫質 PNG 圖片
+    // 依照自由擺放的實際座標匯出高畫質 PNG 圖片
     function exportToImage() {
+      ensureSeatPositions();
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       const width = 1200;
@@ -835,21 +1058,17 @@
       canvas.width = width;
       canvas.height = height;
 
-      // 深色背景
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, width, height);
 
-      // 標題
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 36px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(isTeacherView ? `${className} 座位表（老師視角：由講台面向學生）` : `${className} 座位表（學生視角）`, width / 2, 60);
 
-      // 老師視角：黑板與講桌在下方，座位旋轉 180°
       const bbY = isTeacherView ? 815 : 90;
       const podY = isTeacherView ? 765 : 145;
 
-      // 黑板區
       ctx.fillStyle = '#14532d';
       ctx.strokeStyle = '#166534';
       ctx.lineWidth = 4;
@@ -859,7 +1078,6 @@
       ctx.font = 'bold 22px sans-serif';
       ctx.fillText('【 黑 板 / 螢 幕 區 】', width / 2, bbY + 30);
 
-      // 講桌
       ctx.fillStyle = '#78350f';
       ctx.strokeStyle = '#b45309';
       ctx.lineWidth = 3;
@@ -869,22 +1087,21 @@
       ctx.font = 'bold 18px sans-serif';
       ctx.fillText('🏫 講 桌（教師位）', width / 2, podY + 23);
 
-      // 座位 6x6 陣列
-      const cols = 6;
-      const rows = 6;
-      const startX = 80;
-      const startY = isTeacherView ? 100 : 210;
-      const cellW = 160;
-      const cellH = 95;
-      const gapX = 15;
-      const gapY = 15;
+      const { w, h } = getDeskSizePct(totalSeats);
+      const areaX = 60;
+      const areaW = width - areaX * 2;
+      const startY = isTeacherView ? 95 : 200;
+      const areaH = 655;
+      const cellW = (w / 100) * areaW;
+      const cellH = (h / 100) * areaH;
+      const nameFontSize = Math.max(12, Math.min(20, Math.floor(cellH * 0.24)));
+      const roleFontSize = Math.max(10, Math.min(16, Math.floor(cellH * 0.18)));
 
-      seats.forEach((seat, idx) => {
-        const pos = isTeacherView ? seats.length - 1 - idx : idx;
-        const c = pos % cols;
-        const r = Math.floor(pos / cols);
-        const x = startX + c * (cellW + gapX);
-        const y = startY + r * (cellH + gapY);
+      seats.forEach((seat) => {
+        const dispX = isTeacherView ? (100 - seat.x - w) : seat.x;
+        const dispY = isTeacherView ? (100 - seat.y - h) : seat.y;
+        const x = areaX + (dispX / 100) * areaW;
+        const y = startY + (dispY / 100) * areaH;
 
         ctx.lineWidth = 2;
         if (seat.assignedStudentId !== null) {
@@ -895,33 +1112,30 @@
           ctx.strokeStyle = '#334155';
         }
 
-        // 圓角矩形座位
         ctx.beginPath();
         ctx.roundRect(x, y, cellW, cellH, 8);
         ctx.fill();
         ctx.stroke();
 
-        const nameY = y + cellH / 2 + 6;
+        const nameY = y + cellH / 2 + nameFontSize * 0.35;
 
-        // 學生名稱/空位
         if (seat.assignedStudentId !== null) {
           ctx.fillStyle = '#f0fdf4';
-          ctx.font = 'bold 18px sans-serif';
+          ctx.font = `bold ${nameFontSize}px sans-serif`;
           const role = studentRoles[seat.assignedStudentId - 1];
-          ctx.fillText(`👤 ${getStudentDisplayName(seat.assignedStudentId)}`, x + cellW / 2, role ? nameY - 10 : nameY);
+          ctx.fillText(`👤 ${getStudentDisplayName(seat.assignedStudentId)}`, x + cellW / 2, role ? nameY - roleFontSize * 0.55 : nameY);
           if (role) {
             ctx.fillStyle = '#fde68a';
-            ctx.font = '15px sans-serif';
-            ctx.fillText(role, x + cellW / 2, nameY + 18);
+            ctx.font = `${roleFontSize}px sans-serif`;
+            ctx.fillText(role, x + cellW / 2, nameY + roleFontSize * 0.9);
           }
         } else {
           ctx.fillStyle = '#64748b';
-          ctx.font = '16px sans-serif';
+          ctx.font = `${Math.max(12, nameFontSize - 2)}px sans-serif`;
           ctx.fillText('(空位)', x + cellW / 2, nameY);
         }
       });
 
-      // 觸發下載
       const imageURL = canvas.toDataURL('image/png');
       const a = document.createElement('a');
       a.href = imageURL;
@@ -953,8 +1167,8 @@
     }
 
     function resetAllData() {
-      if (confirm('確定要清空目前的抽籤紀錄與座位嗎？（學生名單將會保留）')) {
-        seats = Array.from({length: TOTAL_SEATS}, (_, i) => ({ label: `${i + 1}`, assignedStudentId: null }));
+      if (confirm('確定要清空目前的抽籤紀錄與學生座位嗎？（學生名單與自訂的桌子位置將會保留）')) {
+        seats = seats.map((s, i) => ({ ...s, label: s.label || `${i + 1}`, assignedStudentId: null }));
         drawnStudents = [];
         historyLog = [];
         currentStudentId = 1;
