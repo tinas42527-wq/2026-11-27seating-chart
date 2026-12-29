@@ -2,6 +2,7 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>201座位表 (支援自由移動桌子、調整大小與圖片匯出)</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #f8fafc; text-align: center; padding: 20px; margin: 0; }
@@ -91,18 +92,32 @@
       .seat span { font-size: 11px !important; }
       .seat-role { font-size: 10px; margin-top: 1mm; padding: 0 5px; background: #eee !important; color: black !important; }
     }
+
+    #saveStatus{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:#14532d;color:#bbf7d0;vertical-align:middle}
+    #saveStatus.fail{background:#7f1d1d;color:#fecaca}
+    body.locked .teacher-only{display:none!important}
+    #panelToggle{display:none}
+    @media (max-width:640px){
+      body{padding:10px} h1{font-size:1.45rem}
+      .panel{gap:6px;padding:10px} .panel button{font-size:13px;padding:7px 10px}
+      .stage{height:min(62dvh,560px)}
+      #panelToggle{display:inline-block}
+      body.panel-collapsed .panel{display:none}
+      .blackboard{width:92%;font-size:16px}.podium{width:55%}
+      .seat{font-size:11px;padding:3px 2px}
+    }
   </style>
 </head>
 <body>
 
-  <h1>🔗 <span id="classTitle">201</span>座位表 <span id="seatCountBadge" style="font-size:16px; color:#94a3b8;">(共 36 人)</span> <span id="syncStatus" style="font-size:14px; color:#94a3b8;">(載入中…)</span></h1>
+  <h1>🔗 <span id="classTitle">201</span>座位表 <span id="seatCountBadge" style="font-size:16px; color:#94a3b8;">(共 36 人)</span> <span id="syncStatus" style="font-size:14px; color:#94a3b8;">(載入中…)</span> <span id="saveStatus">尚未儲存</span> <button id="lockBtn" onclick="toggleTeacherLock()" style="font-size:13px;padding:6px 12px;border-radius:999px;">🔓 老師模式</button> <button id="panelToggle" onclick="document.body.classList.toggle('panel-collapsed')">☰ 工具</button></h1>
   
   <div class="panel">
-    <button class="name-btn" onclick="openNameModal()">📋 學生名單</button>
-    <button class="name-btn" onclick="openRoleModal()">🎖️ 學生職務</button>
-    <button class="name-btn" onclick="editClassName()">🏫 修改班級</button>
+    <button class="teacher-only name-btn" onclick="openNameModal()">📋 學生名單</button>
+    <button class="teacher-only name-btn" onclick="openRoleModal()">🎖️ 學生職務</button>
+    <button class="teacher-only name-btn" onclick="editClassName()">🏫 修改班級</button>
 
-    <div class="starter-picker">
+    <div class="teacher-only starter-picker">
       <label>📐 陣列：</label>
       <select id="gridPresetSelect" onchange="changeGridPreset(this.value)">
         <option value="auto">自動</option>
@@ -111,22 +126,22 @@
       </select>
     </div>
 
-    <div class="starter-picker">
+    <div class="teacher-only starter-picker">
       <label>📏 大小：</label>
       <input type="range" id="seatScaleSlider" min="60" max="150" step="5" value="100" oninput="onSeatScaleInput(this.value)" onchange="saveData()" style="width:90px;">
       <span id="seatScaleLabel" style="min-width:42px; text-align:right; color:#38bdf8; font-weight:bold;">100%</span>
     </div>
 
-    <div class="starter-picker">
+    <div class="teacher-only starter-picker">
       <label>🎯 首位：</label>
       <select id="starterSelect" onchange="setStarter(this.value)"></select>
     </div>
 
-    <button class="edit-btn" id="editToggleBtn" onclick="toggleEditMode()">✏️ 編輯號碼</button>
-    <button class="layout-btn" id="layoutToggleBtn" onclick="toggleLayoutMode()">🪑 移動桌子位子</button>
-    <button class="swap-btn" id="swapToggleBtn" onclick="toggleSwapMode()">🔀 手動換座位</button>
-    <button class="name-btn" id="assignToggleBtn" onclick="toggleAssignMode()">✍️ 手動指定座位</button>
-    <button class="draw-btn" id="drawBtn" onclick="startChainDraw()">🎲 抽座位</button>
+    <button class="teacher-only edit-btn" id="editToggleBtn" onclick="toggleEditMode()">✏️ 編輯號碼</button>
+    <button class="teacher-only layout-btn" id="layoutToggleBtn" onclick="toggleLayoutMode()">🪑 移動桌子位子</button>
+    <button class="teacher-only swap-btn" id="swapToggleBtn" onclick="toggleSwapMode()">🔀 手動換座位</button>
+    <button class="teacher-only name-btn" id="assignToggleBtn" onclick="toggleAssignMode()">✍️ 手動指定座位</button>
+    <button class="teacher-only draw-btn" id="drawBtn" onclick="startChainDraw()">🎲 抽座位</button>
 
     <div class="current-badge" id="currentBox">目前：1 號</div>
     <div class="next-badge" id="nextBox">下一位：? 號</div>
@@ -135,7 +150,7 @@
     <button class="image-btn" onclick="exportToImage()">🖼️ 匯出 PNG 圖片</button>
     <button class="export-btn" onclick="exportToCSV()">📥 匯出 CSV</button>
     <button class="export-btn" onclick="window.print()">📄 匯出 PDF / 列印（A4 橫式）</button>
-    <button class="reset-btn" onclick="resetAllData()">🔄 清空重抽</button>
+    <button class="teacher-only export-btn" onclick="exportBackup()">💾 備份匯出</button><button class="teacher-only export-btn" onclick="document.getElementById('backupFile').click()">📂 備份匯入</button><input type="file" id="backupFile" accept=".json,application/json" style="display:none" onchange="importBackup(this)"><button class="teacher-only reset-btn" onclick="resetAllData()">🔄 清空重抽</button>
   </div>
 
   <div class="layout-hint" id="layoutHint">
@@ -212,6 +227,35 @@
     let swapSelected = -1;
     const CLOUD_PATH = 'seating/state';
     let cloudDoc = null, cloudWriting = false, cloudDirty = false;
+    const FB_BASE = window.__SEAT_FB_BASE || 'https://tsl-learning-5681f-default-rtdb.asia-southeast1.firebasedatabase.app';
+    let teacherPwHash = ''; try { teacherPwHash = localStorage.getItem('SEAT_TEACHER_PW_HASH') || ''; } catch(e){}
+    let teacherUnlocked = !teacherPwHash;
+    let lastUpdatedAt = 0;
+    function toArr(v){ if(Array.isArray(v)) return v; if(v&&typeof v==='object') return Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]); return []; }
+    async function sha256(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('seating:'+t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+    function updateLockUI(){ document.body.classList.toggle('locked',!teacherUnlocked); const b=document.getElementById('lockBtn'); if(b) b.textContent=teacherUnlocked?'🔓 老師模式（點此鎖定）':'🔒 學生檢視（老師登入）'; }
+    async function requireTeacher(){
+      if(teacherUnlocked) return true;
+      if(!teacherPwHash){
+        const p1=prompt('首次使用請設定老師密碼（至少4碼，學生只看不能改）：'); if(!p1) return false;
+        if(p1.length<4){alert('密碼至少4碼');return false;}
+        const p2=prompt('再輸入一次確認：'); if(p1!==p2){alert('兩次密碼不同');return false;}
+        teacherPwHash=await sha256(p1); try{localStorage.setItem('SEAT_TEACHER_PW_HASH',teacherPwHash);}catch(e){}
+        teacherUnlocked=true; updateLockUI(); saveData(); return true;
+      }
+      const p=prompt('請輸入老師密碼：'); if(!p) return false;
+      if(await sha256(p)!==teacherPwHash){alert('密碼錯誤');return false;}
+      teacherUnlocked=true; updateLockUI(); return true;
+    }
+    async function toggleTeacherLock(){ if(teacherUnlocked){ if(!teacherPwHash){ if(!await requireTeacher()) return; } teacherUnlocked=false; updateLockUI(); } else await requireTeacher(); }
+    function setSaveStatus(ok,msg){ const el=document.getElementById('saveStatus'); if(!el)return; el.textContent=msg; el.classList.toggle('fail',!ok); }
+    function exportBackup(){ const blob=new Blob([JSON.stringify({...stateObject(),updatedAt:Date.now()},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='座位表備份.json'; a.click(); }
+    async function importBackup(inp){ if(!await requireTeacher()){inp.value='';return;} const f=inp.files[0]; inp.value=''; if(!f)return;
+      try{ const data=JSON.parse(await f.text()); const n=(data.studentNames||[]).length||data.totalSeats||0;
+        if(!confirm('匯入備份將覆蓋目前座位表（'+n+'人），確定？'))return;
+        applyState(data); refreshUI(); saveData(); alert('備份匯入完成');
+      }catch(e){ alert('備份檔讀取失敗，沒有變更資料'); } }
+
 
     function getGridDims(n) {
       if (gridPreset === '6x7') return { cols: 6, rows: 7 };
@@ -223,7 +267,7 @@
       return { cols, rows };
     }
 
-    function changeGridPreset(val) {
+    function changeGridPreset(val) { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) changeGridPreset(val); else applyGridLayout(); }); return; }
       gridPreset = val;
       resetDeskLayout();
       applyGridLayout();
@@ -284,7 +328,7 @@
       });
     }
 
-    function resetDeskLayout() {
+    function resetDeskLayout() { if(!teacherUnlocked) return;
       seats.forEach((s, i) => {
         const p = defaultPosFor(i);
         s.x = p.x;
@@ -307,7 +351,7 @@
     }
 
     function stateObject() {
-      return { className, totalSeats, gridPreset, seatScale, studentNames, studentRoles, seats, drawnStudents, historyLog, currentStudentId, isGameStarted };
+      return { className, totalSeats, gridPreset, seatScale, studentNames, studentRoles, seats, drawnStudents, historyLog, currentStudentId, isGameStarted, teacherPwHash };
     }
 
     function canon(o) {
@@ -316,7 +360,10 @@
     }
 
     function applyState(p) {
-      const c = JSON.parse(JSON.stringify(p));
+      const c = JSON.parse(JSON.stringify(p||{}));
+      c.studentNames=toArr(c.studentNames); c.studentRoles=toArr(c.studentRoles); c.seats=toArr(c.seats); c.drawnStudents=toArr(c.drawnStudents); c.historyLog=toArr(c.historyLog);
+      if(c.teacherPwHash && !teacherPwHash){ teacherPwHash=c.teacherPwHash; teacherUnlocked=false; try{localStorage.setItem('SEAT_TEACHER_PW_HASH',teacherPwHash);}catch(e){} }
+      if(typeof c.updatedAt==='number') lastUpdatedAt=c.updatedAt;
       if (c.gridPreset === '6x7' || c.gridPreset === '7x6' || c.gridPreset === 'auto') {
         gridPreset = c.gridPreset;
       }
@@ -358,8 +405,10 @@
     }
 
     function saveData() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObject())); } catch (e) {}
-      pushCloud();
+      lastUpdatedAt = Date.now();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({...stateObject(), updatedAt:lastUpdatedAt})); setSaveStatus(true,'✓ 已儲存 '+new Date(lastUpdatedAt).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})); }
+      catch (e) { setSaveStatus(false,'⚠️ 本機儲存失敗'); }
+      if(teacherUnlocked) pushCloud();
     }
 
     function loadData() {
@@ -373,21 +422,16 @@
     }
 
     async function pushCloud() {
-      if (!cloudDoc) return;
       if (cloudWriting) { cloudDirty = true; return; }
       cloudWriting = true;
       try {
-        do {
-          cloudDirty = false;
-          await cloudDoc.set({ ...stateObject(), updatedAt: Date.now() });
-        } while (cloudDirty);
-        setSync('☁️ 已同步到雲端（換電腦也能用）', '#22c55e');
-      } catch (e) {
-        console.error(e);
-        setSync(e && e.code === 'invalid_argument' ? '👀 唯讀（沒有寫入權限）' : '⚠️ 雲端儲存失敗，僅存本機', '#f59e0b');
-      } finally {
-        cloudWriting = false;
-      }
+        do { cloudDirty=false;
+          const r=await fetch(FB_BASE+'/seatingChart.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...stateObject(),updatedAt:lastUpdatedAt})});
+          if(!r.ok) throw new Error('cloud '+r.status);
+        } while(cloudDirty);
+        setSync('☁️ 已同步到雲端（換電腦也能用）','#22c55e');
+      } catch(e){ console.error(e); setSync('⚠️ 雲端儲存失敗，僅存本機','#f59e0b'); setSaveStatus(false,'⚠️ 雲端儲存失敗'); }
+      finally{ cloudWriting=false; }
     }
 
     function refreshUI() {
@@ -403,30 +447,15 @@
     }
 
     async function initCloud() {
-      let db = null;
-      try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) {}
-      if (!db) { setSync('💾 僅存本機（此瀏覽器）', '#94a3b8'); return; }
-      cloudDoc = db.doc(CLOUD_PATH);
-      setSync('☁️ 連線雲端中…', '#94a3b8');
-      cloudDoc.onSnapshot(snap => {
-        if (snap.metadata.fromCache && !snap.exists) return;
-        if (!snap.exists) {
-          saveData();
-          return;
-        }
-        setSync('☁️ 已同步到雲端（換電腦也能用）', '#22c55e');
-        if (isSpinning || cloudWriting || cloudDirty || isEditingMode || isLayoutMode || isSwapMode || isAssignMode) return;
-        const remote = snap.data();
-        const before = canon(stateObject());
-        applyState(remote);
-        if (canon(stateObject()) === before) return;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObject())); } catch (e) {}
-        refreshUI();
-      }, err => {
-        console.error(err);
-        cloudDoc = null;
-        setSync('⚠️ 雲端中斷，僅存本機', '#f59e0b');
-      });
+      setSync('☁️ 連線雲端中…','#94a3b8');
+      try{
+        const r=await fetch(FB_BASE+'/seatingChart.json'); if(!r.ok) throw new Error('cloud '+r.status);
+        const remote=await r.json();
+        if(!remote){ if(teacherUnlocked) pushCloud(); else setSync('☁️ 雲端尚無資料','#94a3b8'); return; }
+        setSync('☁️ 已同步到雲端（換電腦也能用）','#22c55e');
+        if((remote.updatedAt||0) > lastUpdatedAt && !isSpinning){ applyState(remote); try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...stateObject(),updatedAt:lastUpdatedAt}));}catch(e){} refreshUI(); updateLockUI(); }
+        else if(teacherUnlocked && lastUpdatedAt > (remote.updatedAt||0)) pushCloud();
+      }catch(e){ console.error(e); setSync('⚠️ 雲端中斷，僅存本機','#f59e0b'); }
     }
 
     function initAudio() {
@@ -469,7 +498,7 @@
       document.getElementById('modalCount').textContent = lines.length;
     }
 
-    function openNameModal() {
+    function openNameModal() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) openNameModal(); }); return; }
       document.getElementById('nameInputText').value = studentNames.join('\n');
       updateModalCount();
       document.getElementById('nameModal').style.display = 'flex';
@@ -524,7 +553,7 @@
       return String(t).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
     }
 
-    function openRoleModal() {
+    function openRoleModal() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) openRoleModal(); }); return; }
       const list = document.getElementById('roleList');
       list.innerHTML = '';
       for (let i = 0; i < totalSeats; i++) {
@@ -561,7 +590,7 @@
       render();
     }
 
-    function toggleEditMode() {
+    function toggleEditMode() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) toggleEditMode(); }); return; }
       if (isGameStarted) return;
       if (isLayoutMode) toggleLayoutMode();
       if (isSwapMode) toggleSwapMode();
@@ -571,7 +600,7 @@
       render();
     }
 
-    function toggleLayoutMode() {
+    function toggleLayoutMode() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) toggleLayoutMode(); }); return; }
       if (isSpinning) return;
       if (isEditingMode) toggleEditMode();
       if (isSwapMode) toggleSwapMode();
@@ -600,7 +629,7 @@
       document.title = `${className}座位表 (支援自由移動桌子、調整大小與圖片匯出)`;
     }
 
-    function editClassName() {
+    function editClassName() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) editClassName(); }); return; }
       const v = prompt('請輸入班級名稱（例如：201、三年二班）', className);
       if (v === null) return;
       const name = v.trim();
@@ -622,7 +651,7 @@
       render();
     }
 
-    function toggleAssignMode() {
+    function toggleAssignMode() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) toggleAssignMode(); }); return; }
       if (isSpinning) return;
       if (isEditingMode) toggleEditMode();
       if (isLayoutMode) toggleLayoutMode();
@@ -721,7 +750,7 @@
       refreshUI();
     }
 
-    function toggleSwapMode() {
+    function toggleSwapMode() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) toggleSwapMode(); }); return; }
       if (isSpinning) return;
       if (isEditingMode) toggleEditMode();
       if (isLayoutMode) toggleLayoutMode();
@@ -931,7 +960,7 @@
 
         if (isAssignMode && idx === assignSeatIdx) {
           div.innerHTML = `
-            <span style="font-size:11px; opacity:0.85;">【座位 ${seat.label}】輸入座號：</span>
+            <span style="font-size:11px; opacity:0.85;">【座位 ${esc(seat.label)}】輸入座號：</span>
             <input type="number" id="seatStudentInput" min="0" max="${totalSeats}" style="width:56px; text-align:center; font-size:14px; font-weight:bold; margin-top:2px; padding:2px;" oninput="previewSeatStudent(${idx})" onkeydown="seatInputKey(event, ${idx})" onclick="event.stopPropagation()">
             <div id="seatNamePreview" style="font-size:11px; margin-top:2px; white-space:pre-line; line-height:1.15;"></div>
           `;
@@ -939,12 +968,12 @@
         } else if (isEditingMode && seat.assignedStudentId === null) {
           div.innerHTML = `
             <span style="font-size:11px; opacity:0.7;">位置 ${idx + 1}：</span>
-            <input type="text" class="seat-num-input" value="${seat.label}" onchange="updateSeatLabel(${idx}, this.value)" onclick="event.stopPropagation()">
+            <input type="text" class="seat-num-input" value="${esc(seat.label)}" onchange="updateSeatLabel(${idx}, this.value)" onclick="event.stopPropagation()">
           `;
         } else {
-          let text = seat.assignedStudentId !== null ? '' : `<span style="font-size:${Math.max(10, fontSize - 2)}px; opacity:0.8;">【座位 ${seat.label}】</span>`;
+          let text = seat.assignedStudentId !== null ? '' : `<span style="font-size:${Math.max(10, fontSize - 2)}px; opacity:0.8;">【座位 ${esc(seat.label)}】</span>`;
           if (seat.assignedStudentId !== null) {
-            text += `<div style="line-height:1.2;">👤 ${getStudentDisplayName(seat.assignedStudentId)}</div>`;
+            text += `<div style="line-height:1.2;">👤 ${esc(getStudentDisplayName(seat.assignedStudentId))}</div>`;
             const role = studentRoles[seat.assignedStudentId - 1];
             if (role) text += `<div class="seat-role" style="font-size:${Math.max(9, Math.round(11 * scale))}px;">${esc(role)}</div>`;
           } else {
@@ -967,9 +996,9 @@
         list.innerHTML = '<div style="color:#64748b;">尚未開始抽籤，紀錄將於抽籤後自動寫入...</div>';
         return;
       }
-      list.innerHTML = historyLog.map(item => item.type === 'swap' ? `<div class="history-item" style="color:#f472b6;">🔀 手動調整 ➔ ${getStudentDisplayName(item.studentId)} 換到座位【${item.seatLabel}】${item.otherStudentId ? `（與 ${getStudentDisplayName(item.otherStudentId)} 互換）` : (item.note || '（原位置清空）')}</div>` : `
+      list.innerHTML = historyLog.map(item => item.type === 'swap' ? `<div class="history-item" style="color:#f472b6;">🔀 手動調整 ➔ ${esc(getStudentDisplayName(item.studentId))} 換到座位【${esc(item.seatLabel)}】${item.otherStudentId ? `（與 ${esc(getStudentDisplayName(item.otherStudentId))} 互換）`  : esc(item.note || '（原位置清空）')}</div>` : `
         <div class="history-item">
-          步數 ${item.step} ➔ 👤 ${getStudentDisplayName(item.studentId)} 抽中座位【${item.seatLabel}】 (接棒：${item.nextStudentId ? getStudentDisplayName(item.nextStudentId) : '🎉 全班完成'})
+          步數 ${item.step} ➔ 👤 ${esc(getStudentDisplayName(item.studentId))} 抽中座位【${esc(item.seatLabel)}】 (接棒：${item.nextStudentId ? esc(getStudentDisplayName(item.nextStudentId)) : '🎉 全班完成'})
         </div>
       `).join('');
       list.scrollTop = list.scrollHeight;
@@ -987,7 +1016,7 @@
       return null;
     }
 
-    function startChainDraw() {
+    function startChainDraw() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) startChainDraw(); }); return; }
       if (isEditingMode) toggleEditMode();
       if (isLayoutMode) toggleLayoutMode();
       if (isSwapMode) toggleSwapMode();
@@ -1208,7 +1237,7 @@
       a.click();
     }
 
-    function resetAllData() {
+    function resetAllData() { if(!teacherUnlocked){ requireTeacher().then(ok=>{ if(ok) resetAllData(); }); return; }
       if (confirm('確定要清空目前的抽籤紀錄與學生座位嗎？（學生名單與自訂的桌子位置將會保留）')) {
         seats = seats.map((s, i) => ({ ...s, label: s.label || `${i + 1}`, assignedStudentId: null }));
         drawnStudents = [];
@@ -1226,6 +1255,7 @@
     }
 
     loadData();
+    updateLockUI();
     applyViewMode();
     refreshUI();
     initCloud();
