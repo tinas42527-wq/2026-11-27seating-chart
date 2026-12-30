@@ -34,7 +34,9 @@
     .layout-hint.show { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
 
     .seat.dragging { opacity: 0.35; }
-    .seat-role { font-size: 11px; font-weight: normal; margin-top: 3px; padding: 1px 7px; border-radius: 10px; background: rgba(0,0,0,0.28); color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92%; }
+    .seat-name { width: 100%; min-height: 1.2em; line-height: 1.2; display: block; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 0 auto; }
+    .seat-role { box-sizing: border-box; height: calc(1.35em + 2px); line-height: 1.35; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; font-size: 11px; font-weight: normal; margin-top: 3px; padding: 1px 7px; border-radius: 10px; background: rgba(0,0,0,0.28); color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92%; }
+    .seat-role.empty { visibility: hidden; }
     .seat.active .seat-role { color: #0f172a; background: rgba(255,255,255,0.45); }
     .role-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 14px; }
     .role-row span { width: 110px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -105,6 +107,7 @@
       body.panel-collapsed .panel{display:none}
       .blackboard{width:92%;font-size:16px}.podium{width:55%}
       .seat{font-size:11px;padding:3px 2px}
+      .seat-name{height:2.4em;font-size:11px;white-space:normal;word-break:break-all}
     }
   </style>
 </head>
@@ -973,9 +976,9 @@
         } else {
           let text = seat.assignedStudentId !== null ? '' : `<span style="font-size:${Math.max(10, fontSize - 2)}px; opacity:0.8;">【座位 ${esc(seat.label)}】</span>`;
           if (seat.assignedStudentId !== null) {
-            text += `<div style="line-height:1.2;">👤 ${esc(getStudentDisplayName(seat.assignedStudentId))}</div>`;
+            text += `<div class="seat-name">👤 ${esc(getStudentDisplayName(seat.assignedStudentId))}</div>`;
             const role = studentRoles[seat.assignedStudentId - 1];
-            if (role) text += `<div class="seat-role" style="font-size:${Math.max(9, Math.round(11 * scale))}px;">${esc(role)}</div>`;
+            text += `<div class="seat-role${role ? '' : ' empty'}" aria-hidden="${role ? 'false' : 'true'}" style="font-size:${Math.max(9, Math.round(11 * scale))}px;">${role ? esc(role) : '&nbsp;'}</div>`;
           } else {
             text += `<span style="font-size:${Math.max(10, fontSize - 2)}px; opacity:0.5;">(空位)</span>`;
           }
